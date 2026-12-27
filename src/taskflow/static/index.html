@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Dashboard Kanban</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-elev: #111c33;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --info: #0ea5e9;
+      --radius: 10px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* Layout */
+    .hidden { display: none !important; }
+    .app { display: grid; grid-template-columns: 270px 1fr; height: 100vh; overflow: hidden; }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 50%, #020617 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #0ea5e9);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 8px; margin-bottom: 18px; }
+    .tab-btn { border: none; background: transparent; padding: 8px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+    /* Forms */
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
+    .textarea { resize: vertical; min-height: 78px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid transparent; border-radius: 8px;
+      padding: 8px 13px; font-size: 13px; font-weight: 600;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover { background: #334155; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn-ghost { background: transparent; color: var(--text-muted); padding: 5px 8px; }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 16px 14px;
+      overflow-y: auto;
+      gap: 18px;
+    }
+    .sidebar-section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px;
+    }
+    .board-list { display: flex; flex-direction: column; gap: 4px; }
+    .board-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text-muted); text-align: left; width: 100%;
+    }
+    .board-item:hover { background: var(--surface); color: var(--text); }
+    .board-item.active { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 600; }
+    .board-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .board-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .board-badge { font-size: 11px; background: var(--bg); color: var(--text-muted); padding: 1px 6px; border-radius: 99px; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.12); background: var(--surface);
+    }
+    .tag-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .tag-del { background: none; border: none; color: inherit; opacity: 0.65; font-size: 12px; line-height: 1; padding: 0 1px; }
+    .tag-del:hover { opacity: 1; color: #fca5a5; }
+
+    .user-box {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .user-info { overflow: hidden; }
+    .user-info strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-info span { font-size: 11px; color: var(--text-muted); }
+
+    /* Main */
+    .main { display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .topbar-title h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .topbar-title p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .filters-bar {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 28, 51, 0.7);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .filters-bar .input { max-width: 240px; padding: 6px 10px; }
+    .filters-bar .select { width: auto; min-width: 130px; padding: 6px 10px; }
+    .rate-chip { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+
+    /* Kanban Board */
+    .board-canvas {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 18px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 380px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      padding: 32px;
+      border-radius: 14px;
+    }
+    .empty-state h3 { color: var(--text); margin-bottom: 8px; font-size: 16px; }
+    .empty-state p { font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+
+    .column {
+      width: 300px;
+      min-width: 300px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .column.drag-over { border-color: var(--primary); background: rgba(99, 102, 241, 0.08); }
+    .col-header {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .col-stripe { width: 4px; height: 18px; border-radius: 3px; flex-shrink: 0; }
+    .col-title { font-size: 14px; font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-count { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--surface); color: var(--text-muted); font-weight: 600; }
+    .col-count.wip-exceeded { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .col-body {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 70px;
+    }
+    .col-footer { padding: 8px 10px; border-top: 1px solid rgba(51, 65, 85, 0.6); }
+
+    /* Task Card */
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: grab;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .task-card:hover { border-color: #475569; transform: translateY(-1px); }
+    .task-card.dragging { opacity: 0.45; }
+    .task-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .prio-badge {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 2px 7px; border-radius: 99px;
+    }
+    .prio-low { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .prio-medium { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; }
+    .prio-high { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .prio-critical { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .task-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+    .task-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .task-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .task-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 99px; color: #fff; }
+    .task-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); gap: 6px; padding-top: 2px; }
+    .task-actions { display: flex; align-items: center; gap: 3px; }
+    .icon-btn { background: transparent; border: none; color: var(--text-muted); padding: 2px 5px; border-radius: 5px; font-size: 12px; }
+    .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+    .icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; box-shadow: var(--shadow);
+    }
+    .modal.modal-lg { max-width: 780px; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .checkbox-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .checkbox-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 99px; font-size: 12px;
+      background: var(--bg); border: 1px solid var(--border); cursor: pointer;
+    }
+
+    pre.docs-pre {
+      background: #020617; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; font-size: 12px; overflow: auto; max-height: 55vh;
+      color: #e2e8f0; line-height: 1.5;
+    }
+    .docs-endpoint {
+      display: grid; grid-template-columns: 74px 230px 1fr; gap: 10px; align-items: center;
+      padding: 9px 10px; border-bottom: 1px solid rgba(51,65,85,0.6); font-size: 12.5px;
+    }
+    .method-pill { font-size: 10.5px; font-weight: 700; text-align: center; padding: 2px 6px; border-radius: 6px; }
+    .m-GET { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .m-POST { background: rgba(99,102,241,0.22); color: #a5b4fc; }
+    .m-PATCH { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .m-DELETE { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .endpoint-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #e2e8f0; word-break: break-all; }
+
+    /* Toast */
+    .toast-wrap { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 80; }
+    .toast {
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; box-shadow: var(--shadow);
+      max-width: 340px;
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.success { border-left-color: var(--success); }
+
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100vh; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .board-canvas { min-height: 60vh; }
+      .docs-endpoint { grid-template-columns: 70px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-icon">TF</div>
+        <h1>TaskFlow</h1>
+      </div>
+      <p class="subtitle">API REST Kanban em Python puro (stdlib only). Entre ou crie sua conta para gerenciar boards.</p>
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" type="button">Entrar</button>
+        <button id="tabRegister" class="tab-btn" type="button">Criar Conta</button>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginIdentifier">Usuário ou e-mail</label>
+          <input id="loginIdentifier" class="input" required placeholder="carlos ou carlos@exemplo.com" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" class="input" type="password" required placeholder="••••••" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar no TaskFlow</button>
+      </form>
+      <form id="registerForm" class="hidden">
+        <div class="row">
+          <div class="field">
+            <label for="regUsername">Usuário</label>
+            <input id="regUsername" class="input" required minlength="3" placeholder="carlos_dev" />
+          </div>
+          <div class="field">
+            <label for="regDisplayName">Nome</label>
+            <input id="regDisplayName" class="input" placeholder="Carlos Silva" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="regEmail">E-mail</label>
+          <input id="regEmail" class="input" type="email" required placeholder="carlos@exemplo.com" />
+        </div>
+        <div class="field">
+          <label for="regPassword">Senha (mín. 6 caracteres)</label>
+          <input id="regPassword" class="input" type="password" required minlength="6" placeholder="••••••" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Criar Conta</button>
+      </form>
+      <div style="margin-top:16px; display:flex; justify-content:space-between; font-size:12px;">
+        <button id="openDocsAuth" class="btn btn-ghost btn-sm" type="button">Documentação da API</button>
+        <span id="healthBadge" style="color:var(--text-muted); align-self:center;">Verificando API...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appScreen" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand" style="margin-bottom:0;">
+        <div class="brand-icon">TF</div>
+        <h1>TaskFlow</h1>
+      </div>
+
+      <div>
+        <div class="sidebar-section-header">
+          <span>Meus Boards</span>
+          <button id="btnNewBoard" class="btn btn-primary btn-sm" type="button">+ Novo</button>
+        </div>
+        <div id="boardList" class="board-list"></div>
+      </div>
+
+      <div>
+        <div class="sidebar-section-header">
+          <span>Tags</span>
+          <button id="btnNewTag" class="btn btn-secondary btn-sm" type="button">+ Tag</button>
+        </div>
+        <div id="tagList" class="tag-list"></div>
+      </div>
+
+      <div class="user-box">
+        <div class="user-info">
+          <strong id="userDisplayName">—</strong>
+          <span id="userHandle">@—</span>
+        </div>
+        <button id="btnLogout" class="btn btn-ghost btn-sm" type="button" title="Sair">Sair</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 id="activeBoardTitle">Selecione um board</h2>
+          <p id="activeBoardDesc">Crie ou selecione um board na barra lateral.</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnDocs" class="btn btn-secondary btn-sm" type="button">Docs API</button>
+          <button id="btnExportJson" class="btn btn-secondary btn-sm hidden" type="button">Export JSON</button>
+          <button id="btnExportCsv" class="btn btn-secondary btn-sm hidden" type="button">Export CSV</button>
+          <button id="btnEditBoard" class="btn btn-secondary btn-sm hidden" type="button">Editar Board</button>
+          <button id="btnDeleteBoard" class="btn btn-danger btn-sm hidden" type="button">Excluir</button>
+          <button id="btnNewColumn" class="btn btn-secondary btn-sm hidden" type="button">+ Coluna</button>
+          <button id="btnNewTask" class="btn btn-primary btn-sm hidden" type="button">+ Nova Tarefa</button>
+        </div>
+      </header>
+
+      <div id="filtersBar" class="filters-bar hidden">
+        <input id="filterQuery" class="input" placeholder="Buscar título ou descrição..." />
+        <select id="filterPriority" class="select">
+          <option value="">Todas prioridades</option>
+          <option value="critical">Crítica</option>
+          <option value="high">Alta</option>
+          <option value="medium">Média</option>
+          <option value="low">Baixa</option>
+        </select>
+        <select id="filterTag" class="select">
+          <option value="">Todas tags</option>
+        </select>
+        <select id="filterColumn" class="select">
+          <option value="">Todas colunas</option>
+        </select>
+        <button id="btnClearFilters" class="btn btn-ghost btn-sm" type="button">Limpar</button>
+        <span id="rateInfo" class="rate-chip"></span>
+      </div>
+
+      <section id="boardCanvas" class="board-canvas"></section>
+    </main>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalBox" class="modal"></div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    (() => {
+      const TOKEN_KEY = "taskflow_token";
+      const PRIO_LABEL = { low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica" };
+
+      const state = {
+        token: localStorage.getItem(TOKEN_KEY) || "",
+        user: null,
+        users: [],
+        boards: [],
+        tags: [],
+        activeBoardId: null,
+        columns: [],
+        tasks: [],
+        filters: { q: "", priority: "", tag: "", column_id: "" },
+        dragTaskId: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function toast(message, type = "info") {
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        $("toastWrap").appendChild(el);
+        setTimeout(() => el.remove(), 3600);
+      }
+
+      async function api(path, options = {}) {
+        const headers = Object.assign({}, options.headers || {});
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+        if (options.body && typeof options.body === "object") {
+          headers["Content-Type"] = "application/json";
+          options = Object.assign({}, options, { body: JSON.stringify(options.body) });
+        }
+        const res = await fetch(path, Object.assign({}, options, { headers }));
+        const rem = res.headers.get("X-RateLimit-Remaining");
+        const lim = res.headers.get("X-RateLimit-Limit");
+        if (rem !== null && lim !== null) {
+          $("rateInfo").textContent = `Rate limit: ${rem}/${lim}`;
+        }
+        if (options.raw) {
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `Erro HTTP ${res.status}`);
+          }
+          return res;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401 && state.token && !path.startsWith("/api/auth/")) {
+            logout(false);
+          }
+          throw new Error(data?.error?.message || `Erro HTTP ${res.status}`);
+        }
+        return data;
+      }
+
+      function openModal(html, large = false) {
+        const box = $("modalBox");
+        box.className = large ? "modal modal-lg" : "modal";
+        box.innerHTML = html;
+        $("modalBackdrop").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        $("modalBackdrop").classList.add("hidden");
+        $("modalBox").innerHTML = "";
+      }
+
+      $("modalBackdrop").addEventListener("click", (e) => {
+        if (e.target === $("modalBackdrop")) closeModal();
+      });
+
+      // Auth tabs
+      $("tabLogin").addEventListener("click", () => {
+        $("tabLogin").classList.add("active");
+        $("tabRegister").classList.remove("active");
+        $("loginForm").classList.remove("hidden");
+        $("registerForm").classList.add("hidden");
+      });
+      $("tabRegister").addEventListener("click", () => {
+        $("tabRegister").classList.add("active");
+        $("tabLogin").classList.remove("active");
+        $("registerForm").classList.remove("hidden");
+        $("loginForm").classList.add("hidden");
+      });
+
+      $("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const data = await api("/api/auth/login", {
+            method: "POST",
+            body: {
+              identifier: $("loginIdentifier").value.trim(),
+              password: $("loginPassword").value,
+            },
+          });
+          setSession(data.token, data.user);
+          toast(`Bem-vindo, ${data.user.display_name}!`, "success");
+          await bootstrapApp();
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      });
+
+      $("registerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const data = await api("/api/auth/register", {
+            method: "POST",
+            body: {
+              username: $("regUsername").value.trim(),
+              display_name: $("regDisplayName").value.trim(),
+              email: $("regEmail").value.trim(),
+              password: $("regPassword").value,
+            },
+          });
+          setSession(data.token, data.user);
+          toast("Conta criada com sucesso!", "success");
+          await bootstrapApp();
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      });
+
+      function setSession(token, user) {
+        state.token = token;
+        state.user = user;
+        localStorage.setItem(TOKEN_KEY, token);
+        $("authScreen").classList.add("hidden");
+        $("appScreen").classList.remove("hidden");
+        $("userDisplayName").textContent = user.display_name;
+        $("userHandle").textContent = `@${user.username}`;
+      }
+
+      function logout(showToast = true) {
+        state.token = "";
+        state.user = null;
+        state.boards = [];
+        state.tags = [];
+        state.activeBoardId = null;
+        state.columns = [];
+        state.tasks = [];
+        localStorage.removeItem(TOKEN_KEY);
+        $("appScreen").classList.add("hidden");
+        $("authScreen").classList.remove("hidden");
+        if (showToast) toast("Sessão encerrada.", "info");
+      }
+
+      $("btnLogout").addEventListener("click", () => logout(true));
+
+      async function checkHealth() {
+        try {
+          const h = await api("/api/health");
+          $("healthBadge").textContent = `API v${h.version} · SQLite ${h.database.journal_mode.toUpperCase()}`;
+        } catch {
+          $("healthBadge").textContent = "API indisponível";
+        }
+      }
+
+      async function bootstrapApp() {
+        const [boardsRes, tagsRes, usersRes] = await Promise.all([
+          api("/api/boards"),
+          api("/api/tags"),
+          api("/api/users"),
+        ]);
+        state.boards = boardsRes.items;
+        state.tags = tagsRes.items;
+        state.users = usersRes.items;
+        renderSidebar();
+        populateTagFilter();
+
+        if (state.activeBoardId && !state.boards.some((b) => b.id === state.activeBoardId)) {
+          state.activeBoardId = null;
+        }
+        if (!state.activeBoardId && state.boards.length > 0) {
+          state.activeBoardId = state.boards[0].id;
+        }
+        await loadActiveBoard();
+      }
+
+      function renderSidebar() {
+        const bl = $("boardList");
+        if (state.boards.length === 0) {
+          bl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px 4px;">Nenhum board criado ainda.</div>`;
+        } else {
+          bl.innerHTML = state.boards.map((b) => `
+            <button type="button" class="board-item ${b.id === state.activeBoardId ? "active" : ""}" data-board-id="${b.id}">
+              <span class="board-dot" style="background:${escapeHtml(b.color)}"></span>
+              <span class="board-name">${escapeHtml(b.title)}</span>
+              <span class="board-badge">${b.task_count}</span>
+            </button>
+          `).join("");
+          bl.querySelectorAll("[data-board-id]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              state.activeBoardId = Number(btn.dataset.boardId);
+              renderSidebar();
+              await loadActiveBoard();
+            });
+          });
+        }
+
+        const tl = $("tagList");
+        if (state.tags.length === 0) {
+          tl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Sem tags.</div>`;
+        } else {
+          tl.innerHTML = state.tags.map((t) => `
+            <span class="tag-pill">
+              <span class="tag-dot" style="background:${escapeHtml(t.color)}"></span>
+              ${escapeHtml(t.name)}
+              <button type="button" class="tag-del" data-del-tag="${t.id}" title="Excluir tag">&times;</button>
+            </span>
+          `).join("");
+          tl.querySelectorAll("[data-del-tag]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              try {
+                await api(`/api/tags/${btn.dataset.delTag}`, { method: "DELETE" });
+                toast("Tag removida.", "success");
+                await bootstrapApp();
+              } catch (err) {
+                toast(err.message, "error");
+              }
+            });
+          });
+        }
+      }
+
+      function populateTagFilter() {
+        const sel = $("filterTag");
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">Todas tags</option>` +
+          state.tags.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("");
+        sel.value = prev;
+      }
+
+      function populateColumnFilter() {
+        const sel = $("filterColumn");
+        const prev = state.filters.column_id;
+        sel.innerHTML = `<option value="">Todas colunas</option>` +
+          state.columns.map((c) => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join("");
+        sel.value = prev;
+      }
+
+      function toggleBoardButtons(show) {
+        ["btnExportJson", "btnExportCsv", "btnEditBoard", "btnDeleteBoard", "btnNewColumn", "btnNewTask", "filtersBar"]
+          .forEach((id) => $(id).classList.toggle("hidden", !show));
+      }
+
+      async function loadActiveBoard() {
+        const board = state.boards.find((b) => b.id === state.activeBoardId);
+        if (!board) {
+          $("activeBoardTitle").textContent = "Bem-vindo ao TaskFlow";
+          $("activeBoardDesc").textContent = "Crie seu primeiro board Kanban para começar.";
+          toggleBoardButtons(false);
+          $("boardCanvas").innerHTML = `
+            <div class="empty-state">
+              <h3>Nenhum board selecionado</h3>
+              <p>Organize suas tarefas em colunas, adicione tags, filtros e exporte em JSON ou CSV.</p>
+              <button class="btn btn-primary" type="button" id="ctaNewBoard">+ Criar Primeiro Board</button>
+            </div>
+          `;
+          const cta = $("ctaNewBoard");
+          if (cta) cta.addEventListener("click", () => showBoardModal());
+          return;
+        }
+
+        $("activeBoardTitle").innerHTML = `<span class="board-dot" style="background:${escapeHtml(board.color)};width:12px;height:12px;"></span>${escapeHtml(board.title)}`;
+        $("activeBoardDesc").textContent = board.description || "Sem descrição.";
+        toggleBoardButtons(true);
+
+        const colsRes = await api(`/api/boards/${board.id}/columns`);
+        state.columns = colsRes.items;
+        populateColumnFilter();
+
+        await loadTasks();
+      }
+
+      async function loadTasks() {
+        if (!state.activeBoardId) return;
+        const params = new URLSearchParams({ per_page: "100" });
+        if (state.filters.q) params.set("q", state.filters.q);
+        if (state.filters.priority) params.set("priority", state.filters.priority);
+        if (state.filters.tag) params.set("tag", state.filters.tag);
+        if (state.filters.column_id) params.set("column_id", state.filters.column_id);
+
+        const tasksRes = await api(`/api/boards/${state.activeBoardId}/tasks?${params.toString()}`);
+        state.tasks = tasksRes.items;
+        renderBoard();
+      }
+
+      function renderBoard() {
+        const canvas = $("boardCanvas");
+        if (state.columns.length === 0) {
+          canvas.innerHTML = `
+            <div class="empty-state">
+              <h3>Este board ainda não tem colunas</h3>
+              <p>Adicione colunas como "A Fazer", "Em Progresso" e "Concluído".</p>
+              <button class="btn btn-primary" type="button" id="ctaNewCol">+ Adicionar Coluna</button>
+            </div>
+          `;
+          const cta = $("ctaNewCol");
+          if (cta) cta.addEventListener("click", () => showColumnModal());
+          return;
+        }
+
+        canvas.innerHTML = state.columns.map((col, idx) => {
+          const colTasks = state.tasks.filter((t) => t.column_id === col.id);
+          const wipExceeded = col.wip_limit !== null && colTasks.length > col.wip_limit;
+          const countLabel = col.wip_limit !== null ? `${colTasks.length}/${col.wip_limit}` : `${colTasks.length}`;
+
+          const cardsHtml = colTasks.map((task) => {
+            const tagsHtml = (task.tags || []).map((t) =>
+              `<span class="task-tag" style="background:${escapeHtml(t.color)}">${escapeHtml(t.name)}</span>`
+            ).join("");
+            const metaParts = [];
+            if (task.assignee_username) metaParts.push(`@${escapeHtml(task.assignee_username)}`);
+            if (task.due_date) metaParts.push(escapeHtml(task.due_date));
+
+            return `
+              <article class="task-card" draggable="true" data-task-id="${task.id}">
+                <div class="task-top">
+                  <span class="prio-badge prio-${escapeHtml(task.priority)}">${PRIO_LABEL[task.priority] || task.priority}</span>
+                  <div class="task-actions">
+                    <button class="icon-btn" type="button" data-move-left="${task.id}" data-col-idx="${idx}" ${idx === 0 ? "disabled" : ""} title="Mover para esquerda">&larr;</button>
+                    <button class="icon-btn" type="button" data-move-right="${task.id}" data-col-idx="${idx}" ${idx === state.columns.length - 1 ? "disabled" : ""} title="Mover para direita">&rarr;</button>
+                    <button class="icon-btn" type="button" data-edit-task="${task.id}" title="Editar">&#9998;</button>
+                    <button class="icon-btn" type="button" data-del-task="${task.id}" title="Excluir">&times;</button>
+                  </div>
+                </div>
+                <div class="task-title">${escapeHtml(task.title)}</div>
+                ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ""}
+                ${tagsHtml ? `<div class="task-tags">${tagsHtml}</div>` : ""}
+                <div class="task-meta">
+                  <span>${metaParts.join(" · ") || "&nbsp;"}</span>
+                  <span>#${task.id}</span>
+                </div>
+              </article>
+            `;
+          }).join("");
+
+          return `
+            <div class="column" data-col-id="${col.id}">
+              <div class="col-header">
+                <span class="col-stripe" style="background:${escapeHtml(col.color)}"></span>
+                <span class="col-title" title="${escapeHtml(col.title)}">${escapeHtml(col.title)}</span>
+                <span class="col-count ${wipExceeded ? "wip-exceeded" : ""}">${countLabel}</span>
+                <button class="icon-btn" type="button" data-edit-col="${col.id}" title="Editar coluna">&#9998;</button>
+                <button class="icon-btn" type="button" data-del-col="${col.id}" title="Excluir coluna">&times;</button>
+              </div>
+              <div class="col-body">${cardsHtml}</div>
+              <div class="col-footer">
+                <button class="btn btn-ghost btn-sm btn-block" type="button" data-add-task-col="${col.id}">+ Adicionar tarefa</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        bindBoardEvents();
+      }
+
+      function bindBoardEvents() {
+        const canvas = $("boardCanvas");
+
+        canvas.querySelectorAll("[data-edit-col]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const col = state.columns.find((c) => c.id === Number(btn.dataset.editCol));
+            if (col) showColumnModal(col);
+          })
+        );
+        canvas.querySelectorAll("[data-del-col]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.dataset.delCol);
+            if (!confirm("Excluir esta coluna e todas as suas tarefas?")) return;
+            try {
+              await api(`/api/columns/${id}`, { method: "DELETE" });
+              toast("Coluna excluída.", "success");
+              await bootstrapApp();
+            } catch (err) {
+              toast(err.message, "error");
+            }
+          })
+        );
+        canvas.querySelectorAll("[data-add-task-col]").forEach((btn) =>
+          btn.addEventListener("click", () => showTaskModal(null, Number(btn.dataset.addTaskCol)))
+        );
+        canvas.querySelectorAll("[data-edit-task]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const task = state.tasks.find((t) => t.id === Number(btn.dataset.editTask));
+            if (task) showTaskModal(task);
+          })
+        );
+        canvas.querySelectorAll("[data-del-task]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.dataset.delTask);
+            if (!confirm("Excluir esta tarefa?")) return;
+            try {
+              await api(`/api/tasks/${id}`, { method: "DELETE" });
+              toast("Tarefa excluída.", "success");
+              await bootstrapApp();
+            } catch (err) {
+              toast(err.message, "error");
+            }
+          })
+        );
+        canvas.querySelectorAll("[data-move-left]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.dataset.colIdx);
+            if (idx > 0) await moveTask(Number(btn.dataset.moveLeft), state.columns[idx - 1].id);
+          })
+        );
+        canvas.querySelectorAll("[data-move-right]").forEach((btn) =>
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.dataset.colIdx);
+            if (idx < state.columns.length - 1) await moveTask(Number(btn.dataset.moveRight), state.columns[idx + 1].id);
+          })
+        );
+
+        // Drag and drop
+        canvas.querySelectorAll(".task-card").forEach((card) => {
+          card.addEventListener("dragstart", () => {
+            state.dragTaskId = Number(card.dataset.taskId);
+            card.classList.add("dragging");
+          });
+          card.addEventListener("dragend", () => {
+            card.classList.remove("dragging");
+            state.dragTaskId = null;
+            canvas.querySelectorAll(".column").forEach((c) => c.classList.remove("drag-over"));
+          });
+        });
+        canvas.querySelectorAll(".column").forEach((colEl) => {
+          colEl.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            colEl.classList.add("drag-over");
+          });
+          colEl.addEventListener("dragleave", () => colEl.classList.remove("drag-over"));
+          colEl.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            colEl.classList.remove("drag-over");
+            if (state.dragTaskId !== null) {
+              await moveTask(state.dragTaskId, Number(colEl.dataset.colId));
+            }
+          });
+        });
+      }
+
+      async function moveTask(taskId, targetColumnId) {
+        const task = state.tasks.find((t) => t.id === taskId);
+        if (!task || task.column_id === targetColumnId) return;
+        try {
+          await api(`/api/tasks/${taskId}`, {
+            method: "PATCH",
+            body: { column_id: targetColumnId },
+          });
+          await loadTasks();
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      }
+
+      // Modals
+      function showBoardModal(board = null) {
+        openModal(`
+          <div class="modal-header">
+            <h3>${board ? "Editar Board" : "Novo Board"}</h3>
+            <button type="button" class="icon-btn" id="mClose">&times;</button>
+          </div>
+          <form id="boardForm">
+            <div class="field">
+              <label>Título</label>
+              <input id="bTitle" class="input" required value="${escapeHtml(board?.title || "")}" placeholder="Ex: Sprint Q1" />
+            </div>
+            <div class="field">
+              <label>Descrição</label>
+              <textarea id="bDesc" class="textarea" placeholder="Objetivo do board...">${escapeHtml(board?.description || "")}</textarea>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>Cor</label>
+                <input id="bColor" class="input" type="color" value="${escapeHtml(board?.color || "#6366f1")}" style="height:38px;padding:3px;" />
+              </div>
+              ${board ? "" : `
+                <div class="field" style="display:flex;align-items:end;padding-bottom:8px;">
+                  <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:var(--text);">
+                    <input id="bDefaultCols" type="checkbox" checked /> Criar colunas padrão
+                  </label>
+                </div>
+              `}
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="mCancel">Cancelar</button>
+              <button type="submit" class="btn btn-primary">${board ? "Salvar" : "Criar Board"}</button>
+            </div>
+          </form>
+        `);
+        $("mClose").onclick = $("mCancel").onclick = closeModal;
+        $("boardForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            const payload = {
+              title: $("bTitle").value.trim(),
+              description: $("bDesc").value.trim(),
+              color: $("bColor").value,
+            };
+            if (!board) {
+              payload.default_columns = $("bDefaultCols").checked;
+              const created = await api("/api/boards", { method: "POST", body: payload });
+              state.activeBoardId = created.id;
+              toast("Board criado!", "success");
+            } else {
+              await api(`/api/boards/${board.id}`, { method: "PATCH", body: payload });
+              toast("Board atualizado!", "success");
+            }
+            closeModal();
+            await bootstrapApp();
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+      }
+
+      function showColumnModal(col = null) {
+        openModal(`
+          <div class="modal-header">
+            <h3>${col ? "Editar Coluna" : "Nova Coluna"}</h3>
+            <button type="button" class="icon-btn" id="mClose">&times;</button>
+          </div>
+          <form id="colForm">
+            <div class="field">
+              <label>Título da Coluna</label>
+              <input id="cTitle" class="input" required value="${escapeHtml(col?.title || "")}" placeholder="Ex: Revisão" />
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>Limite WIP (opcional)</label>
+                <input id="cWip" class="input" type="number" min="1" value="${col?.wip_limit ?? ""}" placeholder="Ex: 5" />
+              </div>
+              <div class="field">
+                <label>Cor</label>
+                <input id="cColor" class="input" type="color" value="${escapeHtml(col?.color || "#3b82f6")}" style="height:38px;padding:3px;" />
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="mCancel">Cancelar</button>
+              <button type="submit" class="btn btn-primary">${col ? "Salvar" : "Criar Coluna"}</button>
+            </div>
+          </form>
+        `);
+        $("mClose").onclick = $("mCancel").onclick = closeModal;
+        $("colForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const wipRaw = $("cWip").value.trim();
+          const body = {
+            title: $("cTitle").value.trim(),
+            color: $("cColor").value,
+            wip_limit: wipRaw ? Number(wipRaw) : null,
+          };
+          try {
+            if (!col) {
+              await api(`/api/boards/${state.activeBoardId}/columns`, { method: "POST", body });
+              toast("Coluna criada!", "success");
+            } else {
+              await api(`/api/columns/${col.id}`, { method: "PATCH", body });
+              toast("Coluna atualizada!", "success");
+            }
+            closeModal();
+            await loadActiveBoard();
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+      }
+
+      function showTagModal() {
+        openModal(`
+          <div class="modal-header">
+            <h3>Nova Tag</h3>
+            <button type="button" class="icon-btn" id="mClose">&times;</button>
+          </div>
+          <form id="tagForm">
+            <div class="row">
+              <div class="field">
+                <label>Nome</label>
+                <input id="tgName" class="input" required placeholder="backend, bug, urgente" />
+              </div>
+              <div class="field">
+                <label>Cor</label>
+                <input id="tgColor" class="input" type="color" value="#0ea5e9" style="height:38px;padding:3px;" />
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="mCancel">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Criar Tag</button>
+            </div>
+          </form>
+        `);
+        $("mClose").onclick = $("mCancel").onclick = closeModal;
+        $("tagForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            await api("/api/tags", {
+              method: "POST",
+              body: { name: $("tgName").value.trim(), color: $("tgColor").value },
+            });
+            closeModal();
+            toast("Tag criada!", "success");
+            await bootstrapApp();
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+      }
+
+      function showTaskModal(task = null, defaultColumnId = null) {
+        if (state.columns.length === 0) {
+          toast("Crie pelo menos uma coluna antes de adicionar tarefas.", "error");
+          return;
+        }
+        const selectedTagIds = new Set((task?.tags || []).map((t) => t.id));
+        const selectedColId = task?.column_id || defaultColumnId || state.columns[0].id;
+
+        openModal(`
+          <div class="modal-header">
+            <h3>${task ? `Editar Tarefa #${task.id}` : "Nova Tarefa"}</h3>
+            <button type="button" class="icon-btn" id="mClose">&times;</button>
+          </div>
+          <form id="taskForm">
+            <div class="field">
+              <label>Título</label>
+              <input id="tkTitle" class="input" required value="${escapeHtml(task?.title || "")}" placeholder="Ex: Implementar rate limiting" />
+            </div>
+            <div class="field">
+              <label>Descrição</label>
+              <textarea id="tkDesc" class="textarea" placeholder="Detalhes da tarefa...">${escapeHtml(task?.description || "")}</textarea>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>Coluna</label>
+                <select id="tkCol" class="select">
+                  ${state.columns.map((c) => `<option value="${c.id}" ${c.id === selectedColId ? "selected" : ""}>${escapeHtml(c.title)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>Prioridade</label>
+                <select id="tkPrio" class="select">
+                  ${["low", "medium", "high", "critical"].map((p) => `<option value="${p}" ${(task?.priority || "medium") === p ? "selected" : ""}>${PRIO_LABEL[p]}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>Responsável</label>
+                <select id="tkAssignee" class="select">
+                  <option value="">Sem responsável</option>
+                  ${state.users.map((u) => `<option value="${u.id}" ${task?.assignee_id === u.id ? "selected" : ""}>${escapeHtml(u.display_name)} (@${escapeHtml(u.username)})</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>Prazo (due_date)</label>
+                <input id="tkDue" class="input" type="date" value="${escapeHtml(task?.due_date || "")}" />
+              </div>
+            </div>
+            ${state.tags.length > 0 ? `
+              <div class="field">
+                <label>Tags</label>
+                <div class="checkbox-tags">
+                  ${state.tags.map((t) => `
+                    <label class="checkbox-tag">
+                      <input type="checkbox" name="tkTag" value="${t.id}" ${selectedTagIds.has(t.id) ? "checked" : ""} />
+                      <span class="tag-dot" style="background:${escapeHtml(t.color)}"></span>
+                      ${escapeHtml(t.name)}
+                    </label>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="mCancel">Cancelar</button>
+              <button type="submit" class="btn btn-primary">${task ? "Salvar" : "Criar Tarefa"}</button>
+            </div>
+          </form>
+        `);
+        $("mClose").onclick = $("mCancel").onclick = closeModal;
+        $("taskForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const tagIds = Array.from(document.querySelectorAll('input[name="tkTag"]:checked')).map((el) => Number(el.value));
+          const assigneeRaw = $("tkAssignee").value;
+          const body = {
+            title: $("tkTitle").value.trim(),
+            description: $("tkDesc").value.trim(),
+            column_id: Number($("tkCol").value),
+            priority: $("tkPrio").value,
+            assignee_id: assigneeRaw ? Number(assigneeRaw) : null,
+            due_date: $("tkDue").value || null,
+            tags: tagIds,
+          };
+          try {
+            if (!task) {
+              await api(`/api/boards/${state.activeBoardId}/tasks`, { method: "POST", body });
+              toast("Tarefa criada!", "success");
+            } else {
+              await api(`/api/tasks/${task.id}`, { method: "PATCH", body });
+              toast("Tarefa atualizada!", "success");
+            }
+            closeModal();
+            await bootstrapApp();
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        });
+      }
+
+      async function showDocsModal() {
+        try {
+          const docs = await api("/api/docs");
+          const rows = (docs.endpoints || []).map((ep) => `
+            <div class="docs-endpoint">
+              <span class="method-pill m-${escapeHtml(ep.method)}">${escapeHtml(ep.method)}</span>
+              <span class="endpoint-path">${escapeHtml(ep.path)}</span>
+              <span style="color:var(--text-muted);">${escapeHtml(ep.description)} ${ep.auth ? "<strong>(Auth)</strong>" : ""}</span>
+            </div>
+          `).join("");
+          openModal(`
+            <div class="modal-header">
+              <h3>${escapeHtml(docs.name)} v${escapeHtml(docs.version)} — Endpoints</h3>
+              <button type="button" class="icon-btn" id="mClose">&times;</button>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${escapeHtml(docs.description)}</p>
+            <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px;">${rows}</div>
+            <details>
+              <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);margin-bottom:8px;">Ver JSON bruto de /api/docs</summary>
+              <pre class="docs-pre">${escapeHtml(JSON.stringify(docs, null, 2))}</pre>
+            </details>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" id="mCancel">Fechar</button>
+            </div>
+          `, true);
+          $("mClose").onclick = $("mCancel").onclick = closeModal;
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      }
+
+      async function exportBoard(format) {
+        if (!state.activeBoardId) return;
+        try {
+          const res = await api(`/api/boards/${state.activeBoardId}/export?format=${format}`, { raw: true });
+          const blob = await res.blob();
+          const disp = res.headers.get("Content-Disposition") || "";
+          const match = disp.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : `board-${state.activeBoardId}.${format}`;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          toast(`Exportação ${format.toUpperCase()} concluída!`, "success");
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      }
+
+      // Wire topbar & sidebar buttons
+      $("btnNewBoard").addEventListener("click", () => showBoardModal());
+      $("btnNewTag").addEventListener("click", () => showTagModal());
+      $("btnNewColumn").addEventListener("click", () => showColumnModal());
+      $("btnNewTask").addEventListener("click", () => showTaskModal());
+      $("btnEditBoard").addEventListener("click", () => {
+        const b = state.boards.find((x) => x.id === state.activeBoardId);
+        if (b) showBoardModal(b);
+      });
+      $("btnDeleteBoard").addEventListener("click", async () => {
+        if (!state.activeBoardId || !confirm("Excluir este board e todo o seu conteúdo?")) return;
+        try {
+          await api(`/api/boards/${state.activeBoardId}`, { method: "DELETE" });
+          state.activeBoardId = null;
+          toast("Board excluído.", "success");
+          await bootstrapApp();
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      });
+      $("btnExportJson").addEventListener("click", () => exportBoard("json"));
+      $("btnExportCsv").addEventListener("click", () => exportBoard("csv"));
+      $("btnDocs").addEventListener("click", showDocsModal);
+      $("openDocsAuth").addEventListener("click", showDocsModal);
+
+      // Filters
+      let searchTimer = null;
+      $("filterQuery").addEventListener("input", (e) => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          state.filters.q = e.target.value.trim();
+          loadTasks();
+        }, 220);
+      });
+      $("filterPriority").addEventListener("change", (e) => {
+        state.filters.priority = e.target.value;
+        loadTasks();
+      });
+      $("filterTag").addEventListener("change", (e) => {
+        state.filters.tag = e.target.value;
+        loadTasks();
+      });
+      $("filterColumn").addEventListener("change", (e) => {
+        state.filters.column_id = e.target.value;
+        loadTasks();
+      });
+      $("btnClearFilters").addEventListener("click", () => {
+        state.filters = { q: "", priority: "", tag: "", column_id: "" };
+        $("filterQuery").value = "";
+        $("filterPriority").value = "";
+        $("filterTag").value = "";
+        $("filterColumn").value = "";
+        loadTasks();
+      });
+
+      // Boot
+      (async () => {
+        checkHealth();
+        if (state.token) {
+          try {
+            const me = await api("/api/auth/me");
+            setSession(state.token, me.user);
+            await bootstrapApp();
+          } catch {
+            logout(false);
+          }
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
